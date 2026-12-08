@@ -20,12 +20,16 @@ jobs:
       - name: 检查编码要求
         shell: pwsh
         run: |
-          $b = [System.IO.File]::ReadAllBytes('build.ps1')
-          $hasBom = $b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF
-          if (-not $hasBom) {
-            throw 'build.ps1 丢失了 UTF-8 BOM —— Windows PowerShell 5.1 会按 GBK 解码并报语法错误'
+          # 含中文的 .ps1 必须带 BOM：Windows PowerShell 5.1 读无 BOM 文件会按 GBK 解码，
+          # 中文字符串和注释全丢，报错还完全看不出真实原因。
+          foreach ($f in @('build.ps1', 'check-version.ps1')) {
+            $b = [System.IO.File]::ReadAllBytes($f)
+            $hasBom = $b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF
+            if (-not $hasBom) {
+              throw "$f 丢失了 UTF-8 BOM —— Windows PowerShell 5.1 会按 GBK 解码并报语法错误"
+            }
+            Write-Host "$f BOM 正常"
           }
-          Write-Host 'build.ps1 BOM 正常'
 
           $bat = [System.IO.File]::ReadAllBytes('一键编译并部署.bat')
           $batHasBom = $bat.Length -ge 3 -and $bat[0] -eq 0xEF -and $bat[1] -eq 0xBB -and $bat[2] -eq 0xBF
@@ -33,6 +37,13 @@ jobs:
             throw '一键编译并部署.bat 带上了 BOM —— cmd.exe 会在第一行报错'
           }
           Write-Host '一键编译并部署.bat 无 BOM，正常'
+
+      # 同一份版本号要在 AssemblyInfo.cs / README.md / dist\使用说明.txt 三处出现。
+      # v1.0.7 就是漏了最后一处，成品包里的说明文件还标着 v1.0.6。
+      - name: 检查版本号一致性
+        shell: pwsh
+        run: |
+          & ./check-version.ps1
 
       - name: 编译（只编译，不部署）
         shell: powershell
