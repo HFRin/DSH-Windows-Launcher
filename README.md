@@ -38,10 +38,10 @@ Windows 上的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harnes
 - **WebView2 内核**，没有地址栏、标签栏、书签栏
 - **自动带 token**：从 `$DSH_HOME/logs/dsh-web.out.log` 解析当前 token，避免根路径 401
 - **`--no-proxy-server`**：系统开着代理时也能正常访问 `127.0.0.1`
-- **自绘边框**：圆角、渐变描边（左上受光）、鲸鱼头像 + 标题的深色标题栏、三个自绘按钮
-- **最大化自动收细边框**（8px → 3px），窗口矩形精确贴合工作区，不压任务栏
+- **深色标题栏**：系统标题栏 + `DWMWA_USE_IMMERSIVE_DARK_MODE`，跟深色界面不再割裂；
+  Win11 下保留原生圆角（最大化时自动取消）
 - **原生窗口动画**：打开 / 关闭 / 最小化 / 还原由 DWM 播放（缩放淡入、飞向任务栏）
-- 拖动标题栏移动，**拖到屏幕边缘可分屏**；双击标题栏最大化 / 还原
+- 拖动标题栏移动，**拖到屏幕边缘可分屏**；双击标题栏最大化 / 还原 —— 全部交回系统处理
 - `F12` 开发者工具、右键菜单、`Ctrl+R` 刷新
 - 页面里的外链（`target=_blank`）交给系统默认浏览器
 
@@ -69,7 +69,7 @@ Windows 上的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harnes
 
 | 方式 | 说明 |
 |---|---|
-| **成品包（推荐）** | 到 [Releases](../../releases/latest) 下载 `DSH启动器-成品-*.zip`，解压到任意目录，双击 exe 就能用 —— 启动器会自己找到 DSH |
+| **成品包（推荐）** | 到 [Releases](../../releases/latest) 下载 `DSH-Launcher-v*-win-x64.zip`（`-source.zip` 是源码包），解压到任意目录，双击 exe 就能用 —— 启动器会自己找到 DSH |
 | **自己编译** | 见下方[「快速开始 → 自己编译」](#自己编译)，只需要 .NET Framework 自带的 `csc.exe`，不用装 .NET SDK |
 
 > 仓库里的 `release/`、`build/` 是本地构建目录，**没有纳入版本库**（见 [.gitignore](.gitignore)）。
@@ -77,7 +77,7 @@ Windows 上的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harnes
 
 | 文件 | 说明 |
 |---|---|
-| `dist\DSH启动器.exe` | 主程序（属性里能看到版本号，当前 1.0.6）|
+| `dist\DSH启动器.exe` | 主程序（属性里能看到版本号，当前 1.0.7）|
 | `dist\Microsoft.Web.WebView2.*.dll` | WebView2 托管库（运行必需）|
 | `dist\WebView2Loader.dll` | 原生加载器（运行必需）|
 | `dist\使用说明.txt` | 面向使用者的说明（常见问题、命令行参数）|
@@ -119,7 +119,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 可选参数：`-NoDeploy`（只编译）、`-DeployTo <目录>`（指定部署位置）、`-NoSmoke`（跳过冒烟）。
 
 发新版时改 [`AssemblyInfo.cs`](AssemblyInfo.cs) 里的版本号 —— 它会被编译进 exe 属性，
-请与 git tag 保持一致（tag 用小写 `v`，如 `v1.0.5`）。
+请与 git tag 保持一致（tag 用小写 `v`，如 `v1.0.7`）。
 
 ## 自动检测 DSH
 
@@ -179,7 +179,7 @@ DSH启动器.exe --install "D:\DeepSeekHarness"
 
 ```
 仓库根目录
-├─ Launcher3.cs                 启动器主体（面板 + 运行窗口 + 自绘边框 + 定位/安装）
+├─ Launcher3.cs                 启动器主体（面板 + 运行窗口 + 定位/安装）
 ├─ build.ps1                    编译 + 自动定位 + 部署 + 冒烟 + 同步 dist
 ├─ 一键编译并部署.bat           双击即跑 build.ps1（全流程）
 ├─ app.manifest                 DPI 感知 / 通用控件 v6 / Win10-11 兼容
@@ -211,8 +211,14 @@ DSH启动器.exe --install "D:\DeepSeekHarness"
 - **管道 EPIPE**：DSH 的 stdout/stderr 必须重定向到文件，不能接启动器进程的匿名管道，否则关掉启动器时管道读端断开，DSH 写日志直接崩
 - **token 401**：DSH 根路径不带 token 会 401，所以运行窗口启动时从日志里解析当前 token
 - **系统代理**：WebView2 默认走系统代理，本地回环也被拦，需要 `--no-proxy-server`
-- **原生动画**：`FormBorderStyle.None` 的窗口没有 `WS_CAPTION`，Windows 不给播过渡动画 —— 保留 `Sizable` 样式再用 `WM_NCCALCSIZE` 抹掉非客户区
-- **最大化留缝**：带边框窗口被系统最大化时窗口矩形比工作区大一圈，底部压任务栏 → 自定义最大化并在 `Resize` 里自动纠正
+- **原生动画**：`FormBorderStyle.None` 的窗口没有 `WS_CAPTION`，Windows 不给播过渡动画 ——
+  所以窗口保持 `Sizable`，打开/关闭/最小化/还原的过渡交给 DWM（`DWMWA_TRANSITIONS_FORCEDISABLED=0`）
+- **别再拿 `WM_NCCALCSIZE` 伪装无边框**：抹掉非客户区只是障眼法，`Form` 仍按"有边框"换算
+  `Size` ↔ `ClientSize`，每次最小化→还原都把边框尺寸再补一遍（125% DPI 下 +14 宽 / +38 高），
+  窗口越还原越大直到冲出屏幕。四种事后纠正方案全有副作用，v1.0.7 已**退回系统标题栏**，
+  代价是标题栏从自绘样式变回系统样式 —— 详见 [CHANGELOG](CHANGELOG.md)
+- **系统最大化的"留缝"是故意的**：窗口矩形比工作区大一圈（实测 -9,-9、2578x1398，工作区 2560x1380），
+  边框藏到屏幕外，视觉上严丝合缝。不要自定义最大化去纠正，那正是尺寸漂移的来源
 - **DPI 发虚**：进程声明 PerMonitorV2，窗口尺寸按显示器缩放换算
 - **「窗口关没关」不能用 `IsDisposed` 判断**：`FormClosed` 是在 `Dispose()` **之前**触发的，
   那一刻 `IsDisposed` 还是 `false`。用它判断会让 `ApplicationContext` 一直以为窗口还开着、

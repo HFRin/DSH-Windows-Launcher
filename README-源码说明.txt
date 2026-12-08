@@ -94,14 +94,21 @@ DSH 安装位置
   · 页面地址必须带 token（从 home\logs\dsh-web.out.log 解析），否则根路径返回 401。
   · WebView2 需要 --no-proxy-server，否则系统代理会拦掉对 127.0.0.1 的访问。
   · 窗口动画：FormBorderStyle.None 的窗口没有 WS_CAPTION，Windows 不会播过渡动画。
-    因此窗口保持 FormBorderStyle.Sizable，再用 WM_NCCALCSIZE 返回 0 抹掉非客户区，
-    外观仍是全自绘，打开/关闭/最小化/还原动画由 DWM 提供（另需
-    DWMWA_TRANSITIONS_FORCEDISABLED=0 允许过渡）。
-  · 带系统边框的窗口被"系统最大化"时，窗口矩形会比工作区大一圈（边框伸到屏幕外），
-    底部会压住任务栏。所以最大化采用自定义实现（窗口矩形 = 工作区），并在 Resize 里
-    把系统最大化（拖到顶部 / Win+Up）自动纠正过来。
-  · 标题栏双击由自绘逻辑处理（避免走系统最大化）；拖动则发
-    WM_NCLBUTTONDOWN + HTCAPTION 交给系统，保留拖到屏幕边缘分屏的行为。
+    因此窗口保持 FormBorderStyle.Sizable，打开/关闭/最小化/还原动画由 DWM 提供
+    （另需 DWMWA_TRANSITIONS_FORCEDISABLED=0 允许过渡）。
+  · 【v1.0.7 起已撤回自绘无边框】不要再加回 WM_NCCALCSIZE：那只是视觉障眼法，
+    WinForms 的 Form 仍按"有边框"换算 Size ↔ ClientSize，于是每次最小化→还原都会
+    把边框尺寸再补一遍（125% DPI 下 +14 宽 / +38 高），窗口一轮比一轮大，最后冲出
+    屏幕底部。期间试过的事后纠正方案全有副作用（改 rgrc0 导致标题重影、OnResize 钉
+    ClientSize 导致 WebView2 黑屏、SC_RESTORE 钩子收不到 SW_RESTORE、换成
+    FormBorderStyle.None + WS_THICKFRAME 要重做整层 DPI）。最终退回系统标题栏，
+    用 DWMWA_USE_IMMERSIVE_DARK_MODE 保证观感、DWMWA_WINDOW_CORNER_PREFERENCE
+    保留 Win11 圆角。实测连续 12 轮最小化/还原零漂移。
+  · 系统最大化的"留缝"是有意保留的：窗口矩形比工作区大一圈（实测 -9,-9、
+    2578x1398，工作区 2560x1380），边框藏到屏幕外，视觉上严丝合缝。不要再自定义
+    最大化去纠正它 —— 那正是尺寸漂移的来源。
+  · 标题栏的拖动、双击最大化/还原、拖到屏幕边缘分屏全部由系统处理，不再有自绘
+    按钮，也不需要 WM_NCLBUTTONDOWN + HTCAPTION 的手工转发。
   · 面板窗口与页面窗口用自定义 ApplicationContext 管理，各自独立关闭，
     两个都关掉才退出进程。判断"窗口还在不在"必须用 LauncherForm.IsGone，
     不能用 Form.IsDisposed —— FormClosed 是在 Dispose 之前触发的，那一刻

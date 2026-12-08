@@ -1243,7 +1243,13 @@ namespace DshLauncher
                     return;
                 }
 
+                // npm 没有锁定版本号：装的是 registry 上的 latest 标签，会随上游发版漂移。
+                // 不把实装版本写进日志，装的人和事后排查的人都无从判断装的是哪一版。
+                string dshVer = ReadDshVersion(Path.Combine(dshDir, @"node_modules\@deepseek-ai\dsh\package.json"));
                 LogAsync("✔ 安装完成：" + DshLocator.Root);
+                LogAsync(dshVer != null
+                    ? "   已安装 @deepseek-ai/dsh " + dshVer + "（取自 registry 的 latest 标签，未锁定版本）"
+                    : "   没能读到 @deepseek-ai/dsh 的版本号（package.json 缺失或不可解析）");
                 LogAsync("   现在可以点「启动 DSH」了。");
             }
             catch (Exception ex)
@@ -1255,6 +1261,20 @@ namespace DshLauncher
                 Action done = _installDone;
                 if (done != null) { try { done(); } catch { } }
             }
+        }
+
+        /// <summary>从 package.json 里取出 "version" 字段；读不到返回 null。</summary>
+        private static string ReadDshVersion(string pkgJson)
+        {
+            try
+            {
+                if (!File.Exists(pkgJson)) return null;
+                string txt = File.ReadAllText(pkgJson);
+                System.Text.RegularExpressions.Match m =
+                    System.Text.RegularExpressions.Regex.Match(txt, "\"version\"\\s*:\\s*\"([^\"]+)\"");
+                return m.Success ? m.Groups[1].Value : null;
+            }
+            catch { return null; }
         }
 
         /// <summary>查一个可用的 Node LTS 版本号（形如 v22.20.0）；失败时回退到内置版本。</summary>
@@ -2099,7 +2119,8 @@ namespace DshLauncher
 
             Text = WindowCaption;
             // 保留系统边框样式（WS_CAPTION），Win11 才会给这个窗口播原生过渡动画；
-            // 视觉上的无边框由 WM_NCCALCSIZE 抹掉非客户区来实现。
+            // 不要再加回 WM_NCCALCSIZE 去伪装无边框：Form 仍按"有边框"换算 Size ↔ ClientSize，
+            // 每次最小化→还原都会把边框尺寸再补一遍，窗口越还原越大（v1.0.7 已修，见 CHANGELOG）。
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(9, 14, 26);
