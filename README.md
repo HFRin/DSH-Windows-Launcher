@@ -1,7 +1,7 @@
-# DSH 启动器 · DSH Launcher
+# DSH 启动器 · DSH-Windows-Launcher
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/HF-MTF/HFRin-DSH-Windows-Launcher?label=release)](../../releases/latest)
+[![Release](https://img.shields.io/github/v/release/HFRin/DSH-Windows-Launcher?label=release)](../../releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0078D6)](#环境要求)
 [![.NET Framework](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)](#环境要求)
 
@@ -77,7 +77,7 @@ Windows 上的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harnes
 
 | 文件 | 说明 |
 |---|---|
-| `dist\DSH启动器.exe` | 主程序（属性里能看到版本号，当前 1.0.8）|
+| `dist\DSH启动器.exe` | 主程序（属性里能看到版本号，当前 1.0.9）|
 | `dist\Microsoft.Web.WebView2.*.dll` | WebView2 托管库（运行必需）|
 | `dist\WebView2Loader.dll` | 原生加载器（运行必需）|
 | `dist\使用说明.txt` | 面向使用者的说明（常见问题、命令行参数）|
@@ -119,7 +119,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 可选参数：`-NoDeploy`（只编译）、`-DeployTo <目录>`（指定部署位置）、`-NoSmoke`（跳过冒烟）。
 
 发新版时改 [`AssemblyInfo.cs`](AssemblyInfo.cs) 里的版本号 —— 它会被编译进 exe 属性，
-请与 git tag 保持一致（tag 用小写 `v`，如 `v1.0.8`）。
+请与 git tag 保持一致（tag 用小写 `v`，如 `v1.0.9`）。
 
 ## 自动检测 DSH
 
